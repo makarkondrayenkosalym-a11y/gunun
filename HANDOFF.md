@@ -16,6 +16,19 @@ Updated: 2026-12-11
 
 ## Current version: v0.3.0 — vanilla renderer rebuild
 
+## Latest verified v0.3.0 artifact
+
+- Code/source commit built: `689c0925e63a89427c4e390f17e42829ce3dd2eb`.
+- GitHub Actions run: https://github.com/makarkondrayenkosalym-a11y/gunun/actions/runs/48804745197
+- Run result: success, including the resource validator, Gradle build, and artifact upload.
+- Artifact ID: `16533156682`.
+- Artifact ZIP: `gunun-0.3.0-forge-1.20.1-build.zip`.
+- Extracted JAR: `gunun-0.3.0.jar`, 25,527 bytes.
+- JAR SHA-256: `92f8ea38cf4bbd98ada762752d8dac39241c8fd3ddd802959842ee1ab85b2f60`.
+- The downloaded JAR passes ZIP integrity. All 6 JSON resources parse; the Glock model has 63 elements; six Glock material textures are present. No `Glock17Renderer` or `Glock17Model` class is present.
+- The assistant has not launched Minecraft. The user must verify runtime pickup/display in the actual game.
+
+
 The user repeatedly reported that Minecraft crashed when scrolling to / picking up the Glock. The v0.1.0 and v0.2.0 builds did not resolve the user's crash. The exact crash report has not been supplied, so the precise original exception remains unknown.
 
 The v0.3.0 strategy is intentionally more conservative: **remove the GeckoLib item renderer and make Glock a normal Minecraft Item using a native baked item model**. This eliminates the custom GeoItem renderer path entirely rather than trying to branch around it in GUI rendering.
