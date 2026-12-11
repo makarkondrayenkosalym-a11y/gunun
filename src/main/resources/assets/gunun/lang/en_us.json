@@ -4,5 +4,6 @@
   "key.gunun.reload": "Reload weapon",
   "key.categories.gunun": "Gunun",
   "message.gunun.no_ammo": "No 9×19 mm rounds in inventory",
-  "message.gunun.magazine_full": "Magazine is already full"
+  "message.gunun.magazine_full": "Magazine is already full",
+  "itemGroup.gunun.weapons": "Gunun Weapons"
 }
