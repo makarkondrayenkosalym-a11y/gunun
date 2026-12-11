@@ -18,7 +18,7 @@ public final class ModCreativeTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.gunun.weapons"))
                     .withTabsBefore(CreativeModeTabs.COMBAT)
-                    .icon(() -> new ItemStack(com.makar.gunun.registry.ModItems.GLOCK_17.get()))
+                    .icon(() -> new ItemStack(ModItems.GLOCK_17_DISPLAY.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.GLOCK_17.get());
                         output.accept(ModItems.NINE_MM_ROUND.get());
