@@ -1,0 +1,8 @@
+{
+  "item.gunun.glock_17": "Glock 17",
+  "item.gunun.nine_mm_round": "9×19 mm round",
+  "key.gunun.reload": "Reload weapon",
+  "key.categories.gunun": "Gunun",
+  "message.gunun.no_ammo": "No 9×19 mm rounds in inventory",
+  "message.gunun.magazine_full": "Magazine is already full"
+}
