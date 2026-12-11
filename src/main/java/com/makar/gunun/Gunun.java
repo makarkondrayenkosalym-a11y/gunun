@@ -1,6 +1,5 @@
 package com.makar.gunun;
 
-import com.makar.gunun.compat.tacz.TaczPackInstaller;
 import com.makar.gunun.network.ModNetwork;
 import com.makar.gunun.registry.ModItems;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -22,8 +21,7 @@ public final class Gunun {
         ModItems.ITEMS.register(modBus);
         ModNetwork.register();
 
-        // Install our embedded ZIP before TaCZ performs its resource-pack scan.
-        // Do not register the old vanilla creative tab: TaCZ provides the gun tab.
-        TaczPackInstaller.install();
+        // Playable Glock is delivered as a standalone TaCZ gun pack ZIP.
+        // TaCZ loads it directly from the game's /tacz folder.
     }
 }
