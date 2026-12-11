@@ -25,6 +25,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
+      - name: Validate resource JSON and PNG integrity
+        run: python tools/validate_assets.py
       - name: Build mod
         run: gradle --no-daemon build
       - name: Upload mod JAR
