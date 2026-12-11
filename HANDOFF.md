@@ -2,157 +2,139 @@
 
 Updated: 2026-12-11
 
-## Project
+## Project and runtime
 
 - Repository: https://github.com/makarkondrayenkosalym-a11y/gunun
-- Minecraft Java: 1.20.1
-- Forge: 47.2.20
+- Minecraft Java Edition: 1.20.1
+- Loader: Forge 47.2.20
 - Java: 17
-- Gradle CI: 8.8
-- Mod id: `gunun`
-- Package: `com.makar.gunun`
-- Branch: `main`
-- CI workflow: `.github/workflows/build.yml`
+- Mod id: gunun
+- Package: com.makar.gunun
+- Main branch: main
+- CI workflow: .github/workflows/build.yml
 
-## Current version: v0.3.0 — vanilla renderer rebuild
+## Current playable Glock delivery: standalone TaCZ gun pack
 
-## Latest verified v0.3.0 artifact
+Important architecture decision: the playable Glock 17 is delivered as a separate TaCZ gun-pack ZIP. It is not embedded into the Gunun Forge JAR and it does not use a custom Gunun GeoItemRenderer. TaCZ is required to load and operate this weapon pack; the Gunun core JAR is not required for the pack itself.
 
-- Code/source commit built: `689c0925e63a89427c4e390f17e42829ce3dd2eb`.
-- GitHub Actions run: https://github.com/makarkondrayenkosalym-a11y/gunun/actions/runs/48804745197
-- Run result: success, including the resource validator, Gradle build, and artifact upload.
-- Artifact ID: `16533156682`.
-- Artifact ZIP: `gunun-0.3.0-forge-1.20.1-build.zip`.
-- Extracted JAR: `gunun-0.3.0.jar`, 25,527 bytes.
-- JAR SHA-256: `92f8ea38cf4bbd98ada762752d8dac39241c8fd3ddd802959842ee1ab85b2f60`.
-- The downloaded JAR passes ZIP integrity. All 6 JSON resources parse; the Glock model has 63 elements; six Glock material textures are present. No `Glock17Renderer` or `Glock17Model` class is present.
-- The assistant has not launched Minecraft. The user must verify runtime pickup/display in the actual game.
+The ZIP was created from the user's uploaded glock.bbmodel and texture.png. A standalone local copy in the current conversation runtime is:
 
+- /mnt/data/Gunun_Glock_17_TaCZ_0.1.1.zip
+- Size: 9,193 bytes
+- SHA-256: f7717963a429129b1ea292cc1b720b2ddcd67d6a30c577d3115c060149787a43
 
-The user repeatedly reported that Minecraft crashed when scrolling to / picking up the Glock. The v0.1.0 and v0.2.0 builds did not resolve the user's crash. The exact crash report has not been supplied, so the precise original exception remains unknown.
+This exact ZIP was checked with Python zipfile.testzip(); all ZIP members passed CRC. All JSON files parse, the GeoModel has 16 bones / 22 cuboids, 25 animation clips exist, all animation bone references resolve, the gun data has a 17-round magazine, and the model texture passes PNG structure and CRC validation.
 
-The v0.3.0 strategy is intentionally more conservative: **remove the GeckoLib item renderer and make Glock a normal Minecraft Item using a native baked item model**. This eliminates the custom GeoItem renderer path entirely rather than trying to branch around it in GUI rendering.
+Do not use the incomplete embedded ZIP blobs that were briefly committed to GitHub during an abandoned auto-installer attempt. Both the old auto-installer and embedded ZIP resource have now been removed from the repo. Use the standalone verified ZIP linked in the current conversation, not any old binary ZIP from GitHub.
 
-### Confirmed v0.3.0 code changes
+## Installation
 
-- `Glock17Item.java` now extends only `net.minecraft.world.item.Item`.
-- Removed `implements GeoItem`, GeckoLib instance cache, synced animation registration, animation controllers, trigger calls, and `initializeClient`.
-- Removed `Glock17Renderer.java` and `Glock17Model.java`.
-- Removed calls to animation triggers from server fire/reload methods.
-- `ModItems.java` now registers only the real Glock item and 9×19 mm ammunition. The hidden preview-only item was removed.
-- `ModCreativeTabs.java` uses the real Glock as its icon, which is safe because it now has a standard baked item model.
-- `build.gradle` no longer includes a GeckoLib repository or dependency.
-- `mods.toml` no longer declares a GeckoLib dependency.
-- Old GeckoLib GeoModel and animation JSON files were removed.
-- The previous display-item model and preview texture were removed.
-- Previous unused `glock_17.png` texture was removed.
-- Russian localization no longer has the hidden display-item translation.
+1. Install Minecraft Java 1.20.1 Forge 47.x.
+2. Install TaCZ Forge 1.20.1. Current recommended release: tacz-forge-1.20.1-1.2.0-hotfix2.jar (released 2026-12-07).
+3. Close Minecraft.
+4. In the active instance's game directory (same directory as mods), create a folder named tacz if needed.
+5. Copy Gunun_Glock_17_TaCZ_0.1.1.zip directly into .minecraft/tacz/. Do not extract it.
+6. Restart Minecraft; TaCZ scans the tacz directory for gun-pack ZIPs.
 
-### Native 3D model
+Expected layout:
+.minecraft/mods/tacz-forge-1.20.1-1.2.0-hotfix2.jar
+.minecraft/tacz/Gunun_Glock_17_TaCZ_0.1.1.zip
 
-- Replaced `assets/gunun/models/item/glock_17.json` with a standard Minecraft baked item model.
-- Model contains 63 separate cuboid elements.
-- The mesh has a slide shell, stepped top, lower rails, rear plate, muzzle, ejection port, extractor, slide serrations, frame, dust cover, under-barrel rail, angled polymer grip, grip panels, grip base plate, finger grooves, trigger guard, trigger, front/rear sights and external controls.
-- Six 16×16 pixel-art material textures are used: `glock_17_metal.png`, `glock_17_frame.png`, `glock_17_grip.png`, `glock_17_detail.png`, `glock_17_steel.png`, and `glock_17_sight.png`.
-- The model is static but genuinely 3D in the standard item pipeline.
-- The element grip rotation uses a vanilla-supported 22.5-degree Z rotation.
-- Standard Minecraft baked item rendering is used in inventory, creative tab, first/third person, dropped-item and fixed/item-frame contexts.
+The standalone gun pack requires TaCZ. Gunun's Forge JAR is not required for the gun pack to load. Do not copy TaCZ's models, textures, animation files or sounds into Gunun; the pack uses original Gunun/user assets and references TaCZ's engine effects and built-in sound registry.
 
-### Gameplay retained
+## What the TaCZ runtime supplies
 
-- Glock 17 is a normal Item with stack size 1.
-- 17-round magazine stored in ItemStack NBT under `GununLoadedAmmo`.
-- 9×19 mm ammunition item and existing crafting recipes retained.
-- RMB starts item use; `ComputeFovModifierEvent` still applies the existing 0.72 FOV multiplier while using the Glock.
-- LMB is still intercepted by `ClientInputHandler` and sends FIRE to the server.
-- R still sends RELOAD while the Glock is in the main hand.
-- `GunServerActions` still performs server-side ammo checks, fire interval, ray trace, entity damage, ammo consumption and reload-from-inventory.
-- Dedicated creative tab remains.
+- First-/third-person weapon hold, left/right hand poses and ADS position.
+- Draw / put-away, idle, walk and run state machine.
+- ADS/FOV interpolation and camera recoil / weapon kick.
+- TaCZ ballistic bullet handling.
+- TaCZ muzzle flash and smoke particles.
+- Physical casing ejection.
+- Tactical reload and empty reload flows.
+- TaCZ sound integration.
+- TaCZ gun smith table recipes and weapon listing.
 
-### Temporary features deliberately disabled
+## Gun pack contents
 
-The v0.3.0 stability build does **not** have slide/trigger/magazine animations. Calls to GeckoLib animation triggers were removed. Do not describe the animations as working in this version. Restore animation only after the user confirms that this vanilla-model version no longer crashes. Prefer a new approach that does not reintroduce the old GeoItemRenderer crash path.
+- Namespace: gunun.
+- Gun: Glock 17.
+- Magazine: 17 rounds.
+- Ammo type: TaCZ 9mm.
+- TaCZ state machine: tacz:default_state_machine_v2.
+- Animation resource: gunun:glock_17.
+- Model resource: gunun:gun/glock_17_geo.
+- Texture resource: gunun:gun/uv/glock_17.
+- Muzzle flash: TaCZ renew preset, smoke particle count 14.
+- Shell ejection: configured with 1.1 second living time.
+- Gun data: semi-auto, recoil curves and projectile values.
+- Recipes: TaCZ gun smith table recipe for Glock and TaCZ 9mm ammo.
 
-### Build validation
+## 25 animation clips
 
-`tools/validate_assets.py` was changed to check:
-- every JSON resource parses;
-- every PNG chunk CRC is correct;
-- Glock model has at least 50 baked elements;
-- all element bounds are finite and within 0..16;
-- model element rotations use the accepted vanilla set (-45, -22.5, 0, 22.5, 45);
-- each element has valid faces/UVs;
-- all model material texture references resolve to existing PNG files;
-- client Java sources contain no GeoItemRenderer / GeoItem / initializeClient / getCustomRenderer / GeckoLib code;
-- build.gradle and mods.toml contain no GeckoLib dependency.
+static_idle, static_bolt_caught, draw, put_away, aim_start, aim, aim_end, shoot, reload_tactical, reload_empty, inspect, inspect_empty, bolt, slide, slide_idle, slide_back, idle, walk_forward, walk_backward, walk_sideway, walk_aiming, run_start, run, run_hold, run_end.
 
-CI still runs resource validation before Gradle build and artifact upload.
+Animations are original Gunun clips using the TaCZ state machine contract. They are not copied from TaCZ assets.
 
-## Source layout
+## Honest model limitations
 
-- `src/main/java/com/makar/gunun/Gunun.java`: mod entrypoint.
-- `src/main/java/com/makar/gunun/item/Glock17Item.java`: vanilla Glock Item, use/aim state, magazine NBT.
-- `src/main/java/com/makar/gunun/registry/ModItems.java`: Glock and 9 mm item registration.
-- `src/main/java/com/makar/gunun/registry/ModCreativeTabs.java`: Gunun weapons tab.
-- `src/main/java/com/makar/gunun/client/ClientInputHandler.java`: LMB firing, RMB FOV and reload key listener.
-- `src/main/java/com/makar/gunun/client/ClientKeyMappings.java`: R reload key mapping.
-- `src/main/java/com/makar/gunun/network/ModNetwork.java`: Forge simple channel.
-- `src/main/java/com/makar/gunun/network/GunActionPacket.java`: FIRE/RELOAD packet.
-- `src/main/java/com/makar/gunun/server/GunServerActions.java`: server fire and reload.
-- `src/main/resources/assets/gunun/models/item/glock_17.json`: native vanilla baked 3D item model.
-- `src/main/resources/assets/gunun/textures/item/glock_17_*.png`: six 16×16 material textures.
-- `src/main/resources/data/gunun/recipes/`: Glock and ammunition crafting recipes.
-- `src/main/resources/assets/gunun/lang/`: language files.
-- `src/main/resources/icon.png`: mod icon.
-- `tools/validate_assets.py`: pre-build model/texture/source validator.
-- `.github/workflows/build.yml`: CI pipeline.
-- `README.md`: brief user-facing project docs.
-- `HANDOFF.md`: this continuation guide.
+The user's uploaded Blockbench model is an early greybox draft:
+- The source had 23 cuboids; one zero-volume element was removed.
+- The supplied texture is mostly flat grey and only 16×16.
+- Source model groups were not split into named moving components and all cube elements were originally generically named.
+- Converted GeoModel has helper bones for root, slide, frame, grip, magazine, barrel, trigger, hands, camera, muzzle, shell, bullet and related constraints. Some assignments are provisional.
+- The pack has 16 bones and 22 geometry cuboids; it is not yet a detailed, high-quality Glock mesh.
+- TaCZ can make aim/recoil/muzzle flash/smoke/casing/reload feel more dynamic, but it does not magically add detail to the user's geometry.
+- For a polished model, request a new Blockbench file with independently named groups: slide, frame, grip, magazine, barrel, trigger, sights, and a detailed UV PNG texture. Do not advise the user to scale the model down inside the Item format; accept a Free Model and normalize its scale during conversion.
 
-## How to test v0.3.0
+## Gunun Forge core project status
 
-1. Close Minecraft completely.
-2. Remove all previous Gunun JAR files from the profile's `mods` folder. There must be exactly one Gunun version.
-3. Put the v0.3.0 JAR in `mods`.
-4. GeckoLib is not required by Gunun anymore. It may remain if another installed mod needs it.
-5. Launch Forge 1.20.1.
-6. Open creative inventory, click the Gunun tab, pick up the Glock, move it between inventory slots, hold it in first person, and drop it.
-7. Test RMB aim/FOV, LMB fire, R reload and recipes.
+The Forge core project remains in the repo for future Gunun systems and legacy item data:
+- Gunun.java registers legacy ModItems and ModNetwork.
+- It does not register the old separate Gunun creative tab.
+- The old vanilla Glock and ammo recipe JSON files were removed when the TaCZ pack became the playable implementation.
+- TaczPackInstaller.java was deleted; there is no binary ZIP auto-copy mechanism.
+- The incomplete binary ZIP resource was removed.
+- mods.toml no longer requires TaCZ as a Forge dependency. TaCZ is required by the standalone pack, not by the core JAR.
+- build.gradle remains version 0.4.0, Minecraft 1.20.1 Forge 47.2.20, Java 17.
+- CI runs JSON/PNG validation then Gradle build. This core JAR does not itself contain the playable Glock pack.
 
-If Minecraft still crashes after the v0.3.0 native-model rebuild, get the actual report from `.minecraft/crash-reports/` (or `logs/latest.log`) and inspect the first exception and Caused by chain. Then diagnose the precise crash; do not make further renderer guesses.
+## Source structure
 
-## Known limitations
+- src/main/java/com/makar/gunun/Gunun.java: core mod entrypoint.
+- src/main/java/com/makar/gunun/item/Glock17Item.java: old vanilla item for legacy compatibility.
+- src/main/java/com/makar/gunun/registry/ModItems.java: legacy item registrations.
+- src/main/java/com/makar/gunun/registry/ModCreativeTabs.java: old tab implementation; currently not registered.
+- src/main/java/com/makar/gunun/client/ClientInputHandler.java: old vanilla Glock input/FOV handlers; not used by the TaCZ pack.
+- src/main/java/com/makar/gunun/client/ClientKeyMappings.java: old reload key mapping.
+- src/main/java/com/makar/gunun/network/ModNetwork.java and GunActionPacket.java: old core network.
+- src/main/java/com/makar/gunun/server/GunServerActions.java: old vanilla weapon server logic; not used by TaCZ pack.
+- src/main/resources/assets/gunun/models/item/glock_17.json: old vanilla model fallback, not used by TaCZ gun pack.
+- src/main/resources/assets/gunun/textures/item/glock_17_*.png: old vanilla textures.
+- src/main/resources/assets/gunun/lang/: language files.
+- src/main/resources/icon.png: mod icon.
+- tools/validate_assets.py: checks JSON and PNG resource integrity in the core project.
+- .github/workflows/build.yml: core project CI.
+- README.md: standalone TaCZ gun pack installation notes.
+- HANDOFF.md: this continuation guide.
 
-1. Assistant cannot launch Minecraft on user's PC. A CI-successful JAR is not an in-game runtime test.
-2. The exact prior crash cause is unknown without crash-report.
-3. The 63-element model is a custom voxel/cuboid-style model; in-game size and orientation still need checking and adjustment.
-4. Slide, magazine and trigger animations are temporarily disabled.
-5. Fire/reload sound uses vanilla crossbow placeholders.
-6. Muzzle flash and casing ejection are minimal/placeholder effects; no ammo HUD or optic overlay.
-7. No attachments, X menu, workbench or recipe book yet.
-8. Only Glock 17 and 9×19 mm ammunition are implemented.
+## Latest remaining issue / what is not verified
 
-## Agreed future arsenal
+The standalone ZIP is locally verified. The auto-installer approach failed because a binary ZIP manually pasted into a GitHub blob was corrupted. We intentionally removed that embedded ZIP and auto-installer; do not reintroduce the automatic copy approach without a reliable binary upload pipeline.
 
-- Pistols: Glock 17, Desert Eagle.
-- Revolver: Colt Python (rotating cylinder).
-- Shotguns: Remington 870 pump-action and double-barrel.
-- Assault rifles: AK-74M, M4A1, SCAR-L.
-- Sniper rifles: SVD, AWM, Mosin.
-- Grenade launcher: M79 (proposed).
-- Future systems: varied ammunition types/recipes, workbench, recipe guidebook, X menu, sights and other physical attachments.
+The TaCZ pack has not yet been launched and tested inside Minecraft. A valid ZIP and successful Gunun core build do not prove TaCZ accepts every data/display field or that animations align visually. User needs to install TaCZ 1.2.0-hotfix2 plus the standalone ZIP and test. If the gun does not appear or errors occur, obtain .minecraft/logs/latest.log and diagnose the actual TaCZ pack loader/animation error.
 
 ## Next tasks
 
-1. Finish/verify v0.3.0 CI and record artifact id + SHA-256 here.
-2. User tests actual pickup, inventory slot movement, first-person display and firing in Minecraft.
-3. If crash persists, inspect user's crash-report rather than guessing.
-4. Tune vanilla model scale/rotation using in-game screenshots.
-5. After stable, explore safe reload/fire animation approach without GeckoLib GeoItemRenderer.
-6. Add M4A1 and SVD with the same stable vanilla-render architecture, then develop the rest.
+1. User installs TaCZ Forge 1.20.1 1.2.0-hotfix2 and copies the standalone ZIP into .minecraft/tacz/.
+2. Verify Glock appears in TaCZ's gun list / creative tab and that it can be equipped.
+3. Test ADS, idle hold, draw/put-away, recoil, muzzle flash, smoke, shell ejection, and tactical/empty reload.
+4. If any pack loading error occurs, request latest.log and fix exact JSON/data/display fields.
+5. Ask user for a refined .bbmodel with separate named parts and detailed texture; convert and retune animation pivots.
+6. After Glock is approved, add M4A1 and SVD through the same TaCZ gun-pack system.
+7. Then add Desert Eagle, Colt Python, shotguns, additional rifles/snipers and launcher, along with ammo and crafting designs.
 
 ## Instructions to the next GPT
 
-Read this file and inspect the latest `main` branch before editing. Check the newest Actions run and download the artifact belonging to its exact commit. Do not say the client was tested unless someone launches the client.
+Read this file and inspect the latest main branch first. The playable Glock asset is the standalone local ZIP from this conversation, not an embedded GitHub binary blob. Do not claim the pack was tested in Minecraft until the user tests it. Do not use any broken embedded zip that was temporarily committed. TaCZ 1.20.1 Forge hotfix2 is the current recommended runtime.
 
-Do not copy TaCZ models, textures, sounds or code. Treat it as gameplay inspiration only; keep Gunun's implementation and assets original. Fetch the latest file SHA before editing through GitHub. Keep the current vanilla item renderer unless the user confirms stability and a replacement renderer is proven safe.
+Do not copy TaCZ models, textures, sounds or animation assets. Keep Gunun's model and animation files original and use TaCZ only as a runtime/framework and for its built-in effects.
