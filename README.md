@@ -1,60 +1,53 @@
-# Gunun
+# Gunun — Glock 17 TaCZ gun pack
 
-Gunun is a custom TaCZ gun-pack addon for **Minecraft Java 1.20.1 / Forge**.
+The playable Glock 17 prototype is delivered as a **standalone TaCZ gun-pack ZIP**, not as a Forge-rendered item. This is intentional: TaCZ owns the first-person weapon renderer, ADS pose, recoil, ballistic shot logic, muzzle effects, shell ejection, reload and movement animations.
 
-## Current release candidate: 0.4.0
+## Install the Glock pack
 
-This build moves the playable Glock 17 into TaCZ's gun-pack system. Gunun embeds its own ZIP gun pack and copies it to:
+1. Install Minecraft Java 1.20.1 with Forge 47.2.x.
+2. Install **TaCZ Forge for Minecraft 1.20.1**, version **1.2.0-hotfix2** (or later 1.2.0 hotfix build).
+3. Close Minecraft.
+4. Open the active profile's game directory (the same directory that contains `mods`).
+5. Create a folder named `tacz` if it does not exist.
+6. Copy `Gunun_Glock_17_TaCZ_0.1.1.zip` directly into that folder. Do not extract the ZIP.
+7. Launch Minecraft. TaCZ scans the `tacz` folder while building its resource packs. If the pack is not shown on the first launch, fully restart the game once.
 
-`<Minecraft game directory>/tacz/Gunun_Glock_17.zip`
+Expected path:
 
-TaCZ discovers that archive on the next resource-pack scan. The pack is not a copied TaCZ default Glock: it uses the user's supplied Blockbench model and texture, plus original Gunun animation clips and data.
+```
+.minecraft/
+  mods/
+    tacz-forge-1.20.1-1.2.0-hotfix2.jar
+  tacz/
+    Gunun_Glock_17_TaCZ_0.1.1.zip
+```
 
-### TaCZ provides the runtime systems
+The standalone gun pack does **not** require the Gunun Forge JAR. TaCZ itself is required.
 
-- First-person weapon holding and two-hand poses.
-- Draw / put-away and idle states.
-- ADS positioning, camera FOV interpolation and aim pose.
-- Camera recoil and weapon kick.
-- Bullet entities / ballistic hits, instead of the old Gunun hitscan.
-- Muzzle flash and smoke particle effects.
-- Physical casing ejection and shell lifetime / velocity.
-- Reload and empty-magazine states.
-- TaCZ sound playback integration.
-- TaCZ gun smith table recipes and its weapon creative listing.
+## What TaCZ provides
 
-The Gunun pack contains original animation tracks and gun data. It references TaCZ's runtime flash, smoke, casing and sound systems; it does not include TaCZ's copyrighted model, texture, animation or sound files.
+The pack uses TaCZ's native gun-pack API and the default TaCZ v2 state machine. This provides:
+- first-/third-person weapon hold and two-hand pose support;
+- draw, put-away, idle, walk and run states;
+- ADS positioning and FOV interpolation;
+- camera recoil and weapon kick;
+- TaCZ ballistic firing;
+- muzzle flash and smoke;
+- physical casing ejection;
+- tactical reload and empty reload;
+- built-in TaCZ sound events.
 
-## Requirements
+The Gunun pack contains its own converted model, original animation clips, weapon data, recipes and localization. It does not redistribute TaCZ's model, texture, animation or sound assets.
 
-- Minecraft Java 1.20.1.
-- Minecraft Forge 47.2.x (the project CI uses 47.2.20).
-- **TaCZ Forge 1.20.1, version 1.2.0-hotfix or newer.** The current recommended file is `tacz-forge-1.20.1-1.2.0-hotfix2.jar`.
-- Java 17.
+## Current user model status
 
-Gunun v0.4.0 requires TaCZ. The NeoForge 1.21.1 build is not compatible.
+The supplied `.bbmodel` was an early greybox draft: 23 source cuboids, one zero-volume element removed, a mostly flat 16×16 texture, and no authored animation tracks. The converted model has 16 animation/effect bones and 22 remaining geometry cubes. Some part assignments are provisional because the source groups were not yet separated into named moving components.
 
-## Install
+The pack includes 25 TaCZ-compatible animation clips:
+`static_idle`, `draw`, `put_away`, `aim_start`, `aim`, `aim_end`, `shoot`, `reload_tactical`, `reload_empty`, `inspect`, `inspect_empty`, `bolt`, `slide`, `slide_idle`, `slide_back`, `idle`, `walk_forward`, `walk_backward`, `walk_sideway`, `walk_aiming`, `run_start`, `run`, `run_hold`, and `run_end`.
 
-1. Close Minecraft.
-2. Remove older Gunun JAR files from the profile's `mods` folder. Keep only the new v0.4.0 JAR.
-3. Install TaCZ Forge 1.20.1 version 1.2.0 or newer in the same profile.
-4. Put `gunun-0.4.0.jar` into `mods`.
-5. Launch the game. Gunun installs its embedded gun pack automatically to `.minecraft/tacz/Gunun_Glock_17.zip`.
-6. Open TaCZ's gun list / creative tab. If TaCZ does not show the pack on the first launch, restart once so its external pack scanner loads the newly installed ZIP.
+For a genuinely polished weapon, send a Blockbench model with separate groups named `slide`, `frame`, `grip`, `magazine`, `barrel`, `trigger`, and `sights`, plus a detailed UV texture. The current model is only a functional draft, not a finished detailed Glock.
 
-If an earlier Gunun gun pack with the same name already exists, Gunun backs it up under `.minecraft/tacz_backup/gunun/` before updating it.
+## Source project
 
-## User model status
-
-The supplied Blockbench file is an early greybox draft: 22 usable cuboids, one zero-volume element removed, a 16×16 mostly flat texture, and no authored animation tracks. The current converted model has helper bones for root, frame, slide, grip, magazine, barrel, trigger, hands, camera, muzzle, shell and constraints. Some part assignments are provisional because the source groups were not separated into named moving components.
-
-The animation pack currently supplies TaCZ-compatible draw, idle, aim, shoot, tactical reload, empty reload, inspect, bolt / slide and locomotion clips. Final alignment and separate physical slide / magazine movement need in-game testing and, for best results, a refined Blockbench model with individually named groups.
-
-## Controls
-
-Use the TaCZ controls configured in Minecraft's Controls menu. TaCZ owns weapon firing, reload, aiming, animation timing, recoil and bullet handling for this pack. Gunun's old vanilla Glock item is retained only for old-world compatibility and is no longer added to a separate Gunun creative tab.
-
-## Validation
-
-GitHub Actions runs `tools/validate_assets.py` before Gradle. It checks the embedded ZIP structure, metadata, model bone hierarchy, animation bone references, display configuration, recipes and PNG CRCs.
+The Forge project remains as the Gunun core/compatibility project, but the playable Glock pack is installed separately using the steps above. GitHub Actions validates ordinary Gunun resource JSON/PNG and compiles the core JAR; it does not embed or copy the gun-pack ZIP into that JAR.
