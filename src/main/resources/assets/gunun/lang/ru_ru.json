@@ -1,0 +1,8 @@
+{
+  "item.gunun.glock_17": "Glock 17",
+  "item.gunun.nine_mm_round": "Патрон 9×19 мм",
+  "key.gunun.reload": "Перезарядить оружие",
+  "key.categories.gunun": "Gunun",
+  "message.gunun.no_ammo": "В инвентаре нет патронов 9×19 мм",
+  "message.gunun.magazine_full": "Магазин уже полный"
+}
