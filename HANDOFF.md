@@ -2,169 +2,144 @@
 
 Updated: 2026-12-11
 
-## Repository and technical baseline
+## Project
 
 - Repository: https://github.com/makarkondrayenkosalym-a11y/gunun
-- Minecraft Java Edition: 1.20.1
-- Mod loader: Minecraft Forge 47.2.20
+- Minecraft Java: 1.20.1
+- Forge: 47.2.20
 - Java: 17
 - Gradle CI: 8.8
-- GeckoLib: Forge 1.20.1, 4.4.9
 - Mod id: `gunun`
-- Main Java package: `com.makar.gunun`
-- Default branch: `main`
+- Package: `com.makar.gunun`
+- Branch: `main`
 - CI workflow: `.github/workflows/build.yml`
 
-The repo was empty when work started; the ForgeGradle project was created from scratch.
+## Current version: v0.3.0 — vanilla renderer rebuild
 
-## Important user-reported crash and current strategy
+The user repeatedly reported that Minecraft crashed when scrolling to / picking up the Glock. The v0.1.0 and v0.2.0 builds did not resolve the user's crash. The exact crash report has not been supplied, so the precise original exception remains unknown.
 
-### Symptoms reported
+The v0.3.0 strategy is intentionally more conservative: **remove the GeckoLib item renderer and make Glock a normal Minecraft Item using a native baked item model**. This eliminates the custom GeoItem renderer path entirely rather than trying to branch around it in GUI rendering.
 
-The user opens the creative inventory and scrolls down to the Glock entry. Minecraft crashes when the Glock is about to be drawn. A previous fixed build with a separate creative tab and repaired PNG resources still crashed for the user.
+### Confirmed v0.3.0 code changes
 
-### What is confirmed vs. what is not
+- `Glock17Item.java` now extends only `net.minecraft.world.item.Item`.
+- Removed `implements GeoItem`, GeckoLib instance cache, synced animation registration, animation controllers, trigger calls, and `initializeClient`.
+- Removed `Glock17Renderer.java` and `Glock17Model.java`.
+- Removed calls to animation triggers from server fire/reload methods.
+- `ModItems.java` now registers only the real Glock item and 9×19 mm ammunition. The hidden preview-only item was removed.
+- `ModCreativeTabs.java` uses the real Glock as its icon, which is safe because it now has a standard baked item model.
+- `build.gradle` no longer includes a GeckoLib repository or dependency.
+- `mods.toml` no longer declares a GeckoLib dependency.
+- Old GeckoLib GeoModel and animation JSON files were removed.
+- The previous display-item model and preview texture were removed.
+- Previous unused `glock_17.png` texture was removed.
+- Russian localization no longer has the hidden display-item translation.
 
-- In a previous JAR, the Glock PNG and mod icon were malformed; that was a confirmed defect and both were repaired.
-- The user subsequently reported that the crash continued. Therefore the PNG issue was not the only cause.
-- No crash-report or stack trace has been supplied. The exact Java exception and exact runtime crash line remain unconfirmed.
-- The strongest remaining suspect is the animated GeckoLib item renderer being called while Minecraft is rendering the item inside the creative GUI. The latest code deliberately removes the GeoItemRenderer from all non-hand display contexts. This is a targeted defensive fix, but it is not proven until the user tests it in Minecraft.
+### Native 3D model
 
-### Current intended renderer separation
+- Replaced `assets/gunun/models/item/glock_17.json` with a standard Minecraft baked item model.
+- Model contains 63 separate cuboid elements.
+- The mesh has a slide shell, stepped top, lower rails, rear plate, muzzle, ejection port, extractor, slide serrations, frame, dust cover, under-barrel rail, angled polymer grip, grip panels, grip base plate, finger grooves, trigger guard, trigger, front/rear sights and external controls.
+- Six 16×16 pixel-art material textures are used: `glock_17_metal.png`, `glock_17_frame.png`, `glock_17_grip.png`, `glock_17_detail.png`, `glock_17_steel.png`, and `glock_17_sight.png`.
+- The model is static but genuinely 3D in the standard item pipeline.
+- The element grip rotation uses a vanilla-supported 22.5-degree Z rotation.
+- Standard Minecraft baked item rendering is used in inventory, creative tab, first/third person, dropped-item and fixed/item-frame contexts.
 
-- A private normal item `gunun:glock_17_display` is registered only as a baked preview source.
-- It is not accepted into any creative tab.
-- The weapon tab's icon uses the normal preview item.
-- The real Glock item remains in the tab.
-- `Glock17Renderer.renderByItem(...)` calls GeckoLib only for first-person and third-person hand contexts.
-- For GUI, ground, fixed, head, and any other non-hand context, it renders the normal generated preview item through Minecraft's baked item renderer and returns without calling `super.renderByItem`.
-- The intention is that scrolling over Glock in the creative inventory cannot invoke the GeckoLib animated model path.
+### Gameplay retained
 
-If the latest JAR still crashes, request the actual newest file from `crash-reports/` and/or the relevant part of `logs/latest.log`. Do not guess another cause based only on the timing.
+- Glock 17 is a normal Item with stack size 1.
+- 17-round magazine stored in ItemStack NBT under `GununLoadedAmmo`.
+- 9×19 mm ammunition item and existing crafting recipes retained.
+- RMB starts item use; `ComputeFovModifierEvent` still applies the existing 0.72 FOV multiplier while using the Glock.
+- LMB is still intercepted by `ClientInputHandler` and sends FIRE to the server.
+- R still sends RELOAD while the Glock is in the main hand.
+- `GunServerActions` still performs server-side ammo checks, fire interval, ray trace, entity damage, ammo consumption and reload-from-inventory.
+- Dedicated creative tab remains.
 
-## Implemented code/resource changes in v0.2.0
+### Temporary features deliberately disabled
 
-- `Glock17Renderer.java`: GeckoLib rendering restricted to first-/third-person hand contexts; static generated-item preview for all other contexts.
-- `ModItems.java`: internal `GLOCK_17_DISPLAY` plain Item.
-- `ModCreativeTabs.java`: tab icon uses `GLOCK_17_DISPLAY`; actual Glock remains in displayItems.
-- `models/item/glock_17_display.json` + `textures/item/glock_17_display.png`: plain generated static preview.
-- `models/item/glock_17.json`: first-person scale 0.48 and third-person scale 0.34 rather than the old oversized 1.35 / 0.75 values.
-- `geckolib/models/item/glock_17.geo.json`: new hand-authored model with 11 bones and 162 cuboids; grip angle -18 degrees and magazine angle -15 degrees.
-- `geckolib/animations/item/glock_17.animation.json`: aim, aim_end, shoot and reload animation clips.
-- `textures/item/glock_17.png`: 256×256 material atlas.
-- `tools/validate_assets.py`: checks JSON/PNG chunk CRCs, GeoModel bone parent references and cycles, positive cube dimensions, UV origin bounds, animation bone references, texture references and presence of the GUI-safe renderer code.
-- `build.gradle`: project version 0.2.0.
-- `README.md`: updated project state.
+The v0.3.0 stability build does **not** have slide/trigger/magazine animations. Calls to GeckoLib animation triggers were removed. Do not describe the animations as working in this version. Restore animation only after the user confirms that this vanilla-model version no longer crashes. Prefer a new approach that does not reintroduce the old GeoItemRenderer crash path.
 
-## Latest successful v0.2.0 build
+### Build validation
 
-- Source commit used by the build: `5971da2cccc0b754a7e823789630eed2c94ffb45`.
-- GitHub Actions run: https://github.com/makar-kondrayenkosalym-a11y/gunun/actions/runs/48802782745
-- All CI stages succeeded: resource validation, Gradle build, and artifact upload.
-- Artifact ID: `16532615444`.
-- Artifact name: `gunun-forge-1.20.1`.
-- JAR inside the artifact: `gunun-0.2.0.jar`.
-- JAR size: `37,750` bytes.
-- JAR SHA-256: `a9a5a04580521b6fbcbfb7490ff9ebff34bb8f737fba81a210e1816f20761004`.
-- The downloaded ZIP passes its integrity test. All 9 JSON resources parse; all 4 PNG resources pass chunk CRC validation; the jar contains `icon.png`, `Glock17Renderer.class`, and `ModCreativeTabs.class`.
-- This confirms CI compilation and packaged resource integrity. It does **not** confirm that Minecraft has been launched successfully on the user's PC.
+`tools/validate_assets.py` was changed to check:
+- every JSON resource parses;
+- every PNG chunk CRC is correct;
+- Glock model has at least 50 baked elements;
+- all element bounds are finite and within 0..16;
+- model element rotations use the accepted vanilla set (-45, -22.5, 0, 22.5, 45);
+- each element has valid faces/UVs;
+- all model material texture references resolve to existing PNG files;
+- client Java sources contain no GeoItemRenderer / GeoItem / initializeClient / getCustomRenderer / GeckoLib code;
+- build.gradle and mods.toml contain no GeckoLib dependency.
 
-## Current model details
+CI still runs resource validation before Gradle build and artifact upload.
 
-The Glock GeoModel uses separate bones for:
+## Source layout
 
-- root
-- slide
-- frame
-- grip (angled)
-- magazine (angled)
-- barrel
-- front_sight
-- rear_sight
-- trigger_guard
-- trigger
-- controls
-
-The geometry includes a layered slide shell, side serrations, ejection-port detail, extractor, rear plate, dust cover, under-barrel accessory rail, polymer grip panels, stippling, finger grooves, angled magazine, barrel and guide rod, iron sights, trigger guard, trigger, slide-stop/takedown controls and pins.
-
-This is a custom Minecraft-style low-poly model assembled from GeoModel cuboids. It is a much more detailed prototype than the original first pass, but it still requires visual confirmation in Minecraft and further refinements based on the actual first-person screenshot. Do not describe it as photorealistic or finished.
-
-## Full source layout
-
-- `build.gradle`: ForgeGradle, Forge, and GeckoLib dependencies.
-- `settings.gradle`, `gradle.properties`: Gradle setup.
 - `src/main/java/com/makar/gunun/Gunun.java`: mod entrypoint.
-- `src/main/java/com/makar/gunun/registry/ModItems.java`: Glock, GUI preview item, and 9 mm item.
-- `src/main/java/com/makar/gunun/registry/ModCreativeTabs.java`: dedicated weapons tab.
-- `src/main/java/com/makar/gunun/item/Glock17Item.java`: animated GeoItem, triggerable animations and NBT ammo state.
-- `src/main/java/com/makar/gunun/client/renderer/Glock17Model.java`: GeckoLib model/texture/animation paths.
-- `src/main/java/com/makar/gunun/client/renderer/Glock17Renderer.java`: hand-only GeoItem renderer with a normal baked preview fallback for all non-hand contexts.
-- `src/main/java/com/makar/gunun/client/ClientInputHandler.java`: input handling, FOV modifier and firing input.
-- `src/main/java/com/makar/gunun/client/ClientKeyMappings.java`: reload key R.
-- `src/main/java/com/makar/gunun/network/ModNetwork.java`, `GunActionPacket.java`: client-server action packet.
-- `src/main/java/com/makar/gunun/server/GunServerActions.java`: server-authoritative firing/reload logic.
-- `src/main/resources/assets/gunun/geckolib/models/item/glock_17.geo.json`: custom 3D geometry.
-- `src/main/resources/assets/gunun/geckolib/animations/item/glock_17.animation.json`: aim, aim_end, shoot and reload keyframes.
-- `src/main/resources/assets/gunun/models/item/glock_17.json`: GeoItem display transforms.
-- `src/main/resources/assets/gunun/models/item/glock_17_display.json`: generated GUI preview model.
-- `src/main/resources/assets/gunun/textures/item/glock_17.png`: 256×256 weapon atlas.
-- `src/main/resources/assets/gunun/textures/item/glock_17_display.png`: static inventory preview texture.
-- `src/main/resources/assets/gunun/textures/item/nine_mm_round.png`: ammunition sprite.
-- `src/main/resources/data/gunun/recipes/`: Glock and ammo recipes.
-- `src/main/resources/assets/gunun/lang/en_us.json`, `ru_ru.json`: language strings and tab labels.
-- `src/main/resources/icon.png`: user's supplied mod icon converted to PNG.
-- `tools/validate_assets.py`: resource, model graph and animation validation.
-- `.github/workflows/build.yml`: CI build and validation.
-- `HANDOFF.md`: this handoff.
+- `src/main/java/com/makar/gunun/item/Glock17Item.java`: vanilla Glock Item, use/aim state, magazine NBT.
+- `src/main/java/com/makar/gunun/registry/ModItems.java`: Glock and 9 mm item registration.
+- `src/main/java/com/makar/gunun/registry/ModCreativeTabs.java`: Gunun weapons tab.
+- `src/main/java/com/makar/gunun/client/ClientInputHandler.java`: LMB firing, RMB FOV and reload key listener.
+- `src/main/java/com/makar/gunun/client/ClientKeyMappings.java`: R reload key mapping.
+- `src/main/java/com/makar/gunun/network/ModNetwork.java`: Forge simple channel.
+- `src/main/java/com/makar/gunun/network/GunActionPacket.java`: FIRE/RELOAD packet.
+- `src/main/java/com/makar/gunun/server/GunServerActions.java`: server fire and reload.
+- `src/main/resources/assets/gunun/models/item/glock_17.json`: native vanilla baked 3D item model.
+- `src/main/resources/assets/gunun/textures/item/glock_17_*.png`: six 16×16 material textures.
+- `src/main/resources/data/gunun/recipes/`: Glock and ammunition crafting recipes.
+- `src/main/resources/assets/gunun/lang/`: language files.
+- `src/main/resources/icon.png`: mod icon.
+- `tools/validate_assets.py`: pre-build model/texture/source validator.
+- `.github/workflows/build.yml`: CI pipeline.
+- `README.md`: brief user-facing project docs.
+- `HANDOFF.md`: this continuation guide.
 
-## Current gameplay
+## How to test v0.3.0
 
-- Glock 17 item; stacks to 1.
-- 17-round internal magazine count stored on the weapon ItemStack NBT.
-- 9×19 mm round item.
-- Ammo recipe yields 8 rounds from copper ingot + iron nugget + gunpowder.
-- Glock recipe uses iron, leather, copper and redstone.
-- Server-authoritative hitscan ray trace, block obstruction check, entity hit, 7 damage, 48-block max range, 5-tick fire interval.
-- Reload fills the internal magazine from 9×19 mm ammo in inventory; creative mode fills instantly.
-- Vanilla crossbow sound placeholders and CRIT particles are used for now.
-- Aim FOV modifier: when the player is using the Glock, current FOV modifier is multiplied by 0.72.
+1. Close Minecraft completely.
+2. Remove all previous Gunun JAR files from the profile's `mods` folder. There must be exactly one Gunun version.
+3. Put the v0.3.0 JAR in `mods`.
+4. GeckoLib is not required by Gunun anymore. It may remain if another installed mod needs it.
+5. Launch Forge 1.20.1.
+6. Open creative inventory, click the Gunun tab, pick up the Glock, move it between inventory slots, hold it in first person, and drop it.
+7. Test RMB aim/FOV, LMB fire, R reload and recipes.
+
+If Minecraft still crashes after the v0.3.0 native-model rebuild, get the actual report from `.minecraft/crash-reports/` (or `logs/latest.log`) and inspect the first exception and Caused by chain. Then diagnose the precise crash; do not make further renderer guesses.
 
 ## Known limitations
 
-1. No Minecraft client launch or in-game visual verification has been performed by the assistant. CI compile success is not a substitute for runtime testing. The user must test the v0.2.0 JAR in a clean Forge 1.20.1 profile.
-2. The exact creative-inventory crash remains unconfirmed without a crash-report. The latest renderer change is a defensive fix designed to remove GeckoLib rendering from the GUI path.
-3. The model is a custom low-poly cuboid mesh, not a photorealistic asset. Refine transforms, proportions and details after the user sends an in-game screenshot.
-4. Iron sights have not yet been visually aligned to the center of the camera.
-5. The reload animation moves the magazine bone and slide. It does not spawn a separate magazine object, and the server ammo count changes immediately rather than being timed to animation keyframes.
-6. No custom gunshot/reload audio assets yet; vanilla crossbow sounds are placeholders.
-7. No proper custom muzzle flash, shell casing ejection, bullet tracer, ammo HUD, crosshair overlay, or reload progress/timer yet.
-8. No attachments/menu/weapon workbench yet. The X customization menu, optics/suppressors/magazines, attachment meshes, crafting manual and workbench are planned later.
-9. Only Glock 17 and 9×19 mm rounds exist. All other weapons remain planned.
-10. Current firing checks the main hand only. Test multiplayer and add stricter server-side state/rate validation before production use.
+1. Assistant cannot launch Minecraft on user's PC. A CI-successful JAR is not an in-game runtime test.
+2. The exact prior crash cause is unknown without crash-report.
+3. The 63-element model is a custom voxel/cuboid-style model; in-game size and orientation still need checking and adjustment.
+4. Slide, magazine and trigger animations are temporarily disabled.
+5. Fire/reload sound uses vanilla crossbow placeholders.
+6. Muzzle flash and casing ejection are minimal/placeholder effects; no ammo HUD or optic overlay.
+7. No attachments, X menu, workbench or recipe book yet.
+8. Only Glock 17 and 9×19 mm ammunition are implemented.
 
 ## Agreed future arsenal
 
 - Pistols: Glock 17, Desert Eagle.
 - Revolver: Colt Python (rotating cylinder).
-- Shotguns: Remington 870 pump-action and double-barrel shotgun.
+- Shotguns: Remington 870 pump-action and double-barrel.
 - Assault rifles: AK-74M, M4A1, SCAR-L.
 - Sniper rifles: SVD, AWM, Mosin.
 - Grenade launcher: M79 (proposed).
-- Future systems: varied ammunition types/recipes, weapon workbench, separate recipe guidebook, X attachment menu, sights and other physical model attachments.
+- Future systems: varied ammunition types/recipes, workbench, recipe guidebook, X menu, sights and other physical attachments.
 
 ## Next tasks
 
-1. Install Forge 1.20.1 + GeckoLib Forge 1.20.1 4.4.9 + the latest Gunun JAR in a clean profile.
-2. Test that the separate Gunun tab opens and scroll to the Glock; this specifically validates the new GUI renderer isolation.
-3. Test first/third-person model size, aim/FOV, firing, reload and recipes.
-4. If the GUI still crashes, inspect the newest crash-report and latest.log before making another hypothesis.
-5. Tune the first-person model placement and align iron sights using screenshots.
-6. Approve/refine the Glock model and animations.
-7. After Glock is stable, implement one rifle (M4A1) and one sniper rifle (SVD) with the shared framework.
-8. Add sounds, muzzle flash, casings, ammo HUD, attachments, workbench and recipe guidebook.
+1. Finish/verify v0.3.0 CI and record artifact id + SHA-256 here.
+2. User tests actual pickup, inventory slot movement, first-person display and firing in Minecraft.
+3. If crash persists, inspect user's crash-report rather than guessing.
+4. Tune vanilla model scale/rotation using in-game screenshots.
+5. After stable, explore safe reload/fire animation approach without GeckoLib GeoItemRenderer.
+6. Add M4A1 and SVD with the same stable vanilla-render architecture, then develop the rest.
 
-## Continuation instructions for another GPT
+## Instructions to the next GPT
 
-Continue from the latest `main` branch. Read this file and inspect the current sources before editing. v0.2.0 was built from source commit `5971da2cccc0b754a7e823789630eed2c94ffb45` (Actions run `48802782745`, artifact `16532615444`). Check any newer GitHub Actions run and the artifact that corresponds to its commit. The resource validator and Gradle build must both pass. Do not claim that the mod is game-tested until the client has been launched.
+Read this file and inspect the latest `main` branch before editing. Check the newest Actions run and download the artifact belonging to its exact commit. Do not say the client was tested unless someone launches the client.
 
-Do not copy TaCZ models, animations, sounds or textures. Use TaCZ as gameplay inspiration only; keep Gunun's assets and implementation original. Verify licenses before importing any third-party model or texture. If changing a file through the GitHub API, fetch its latest SHA first. Do not overwrite or delete user changes blindly.
+Do not copy TaCZ models, textures, sounds or code. Treat it as gameplay inspiration only; keep Gunun's implementation and assets original. Fetch the latest file SHA before editing through GitHub. Keep the current vanilla item renderer unless the user confirms stability and a replacement renderer is proven safe.
