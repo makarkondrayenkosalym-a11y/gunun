@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.makar'
-version = '0.3.0'
+version = '0.4.0'
 
 base {
     archivesName = 'gunun'
@@ -49,7 +49,7 @@ tasks.named('processResources', ProcessResources).configure {
             mod_version    : project.version,
             mod_license    : 'All Rights Reserved',
             mod_authors    : 'Gunun Team',
-            mod_description: 'A custom 3D firearm mod with animated weapons.'
+            mod_description: 'An animated TaCZ Glock 17 gun pack for Minecraft 1.20.1.'
     ]
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml']) {
