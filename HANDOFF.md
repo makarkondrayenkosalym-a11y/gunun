@@ -51,11 +51,11 @@ A malformed item texture is loaded when Minecraft first renders that item in the
 - Both `icon.png` and `glock_17.png` were decoded and every PNG chunk CRC was checked successfully; no CRC errors.
 - All 8 JSON resource files in the JAR parsed successfully.
 - Russian and English tab labels are present.
-- GitHub Actions run `48798448034` was started after adding the resource validator. Its JSON/PNG validation step completed successfully; its final Gradle/build/artifact status must be checked before saying that exact run completed.
+- GitHub Actions run `48798448034` completed successfully, including resource validation, Gradle build, and artifact upload. Artifact ID: `16529455941`; downloaded JAR SHA-256: `78e04af7be45ca0fcfdcf5957d7781468fe9a22ed59d7bc624528f029b1e4fe1`.
 
 ### Remaining confirmation
 
-The game client has not yet been launched by the assistant. The user must check the new JAR in Minecraft. If the game still crashes, ask for the newest file from `crash-reports/` or the relevant `latest.log` and diagnose the actual exception. Do not insist the PNG was the only possible cause without the crash-report.
+The game client has not yet been launched by the assistant. The user must check the new JAR in Minecraft. The fixed JAR downloaded from artifact `16529455941` is 29,681 bytes; it contains the new tab renderer/registration class, all 8 JSON files parse, and all 3 PNG files pass CRC validation. If the game still crashes, ask for the newest file from `crash-reports/` or the relevant `latest.log` and diagnose the actual exception. Do not insist the PNG was the only possible cause without the crash-report.
 
 ## Current implementation: Glock 17 prototype
 
