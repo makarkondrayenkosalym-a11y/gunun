@@ -12,13 +12,13 @@ Updated: 2026-12-11
 - GeckoLib: Forge 1.20.1, 4.4.9
 - Mod id: `gunun`
 - Main Java package: `com.makar.gunun`
-- Latest source commit included in the delivered JAR: `781bfb5cc97c65e37b95ecc6ffa5133eabd8b138`
-- GitHub Actions run: https://github.com/makarkondrayenkosalym-a11y/gunun/actions/runs/48794973523
+- Latest source commit included in the delivered JAR: `eca882bddc295824c0cee8552da4e89cd436a599`
+- GitHub Actions run: https://github.com/makarkondrayenkosalym-a11y/gunun/actions/runs/48795699021
 - Actions workflow name: `Build Gunun`
 - Build step: successful; JAR artifact was uploaded.
-- Artifact ID: `16527502386`
+- Artifact ID: `16527776469`
 - Artifact contains: `gunun-0.1.0.jar`
-- Downloaded jar SHA-256: `f85e2257db2591a6939cfa9379533ab7ec502e4b4a8e5f3b89d0bc00124368df`
+- Downloaded jar SHA-256: `5c7566ef70482ebe90c8d6666f85482df4ddda584e5021d8fd008f5bd91b45cb`
 
 The JAR has been inspected as a ZIP: archive integrity passes; all 8 JSON files parse; `META-INF/mods.toml`, `icon.png`, Russian localization, Glock GeoModel/animations, and PNG textures are present. This confirms successful CI compilation and archive integrity. It does NOT confirm a launch or visual test inside Minecraft.
 
@@ -69,17 +69,18 @@ GeckoLib is a hard runtime dependency. A player must install the matching **Geck
 - 9×19 mm round item.
 - Ammo crafting recipe yields 8 rounds from copper ingot + iron nugget + gunpowder.
 - Glock crafting recipe uses iron, leather, copper, and redstone.
-- Server-authoritative hitscan ray trace, block obstruction check, entity hit, 7 damage, 48-block max range, 5-tick fire interval.
+- Server-authoritative hitscan ray trace, block obstruction check, entity hit, 7 damage, 48-block max range, 5-tick fire interval (4 shots per second maximum).
 - Reload fills the internal magazine from 9×19 mm ammo in inventory; creative mode fills instantly.
 - Vanilla crossbow sound placeholders and CRIT particles are used for now.
 - Aim FOV modifier: when the player is using the Glock, current FOV modifier is multiplied by 0.72.
 - Custom GeckoLib GeoItem/renderer pipeline with independent bones for slide, frame, grip, magazine, barrel, sights, trigger guard, and trigger.
+- Glock texture atlas upgraded to 256×256 with a revised UV layout for the main material regions.
 - Triggerable animation clips for aiming, lowering the weapon, shooting (slide travel/recoil/trigger), and reloading (magazine movement/slide movement).
 
 ## Current limitations — be honest about them
 
 1. **No in-game client test has been done yet.** The CI build succeeds, but nobody has visually inspected the weapon in Minecraft.
-2. The current model is an initial custom low-poly Geo model assembled from cuboids. It is not yet a polished, photorealistic, Blockbench-quality final gun asset. Refine proportions, slide silhouette, polymer grip, controls, muzzle, sights, bevels, UVs and texture after an in-game screenshot.
+2. The current model is an initial custom low-poly Geo model assembled from cuboids, with a revised 256×256 material atlas and non-overlapping main UV islands. It is not yet a polished, photorealistic, Blockbench-quality final gun asset. Refine proportions, slide silhouette, polymer grip, controls, muzzle, sights, bevels, UVs and texture after an in-game screenshot.
 3. The aim animation and 0.72 FOV modifier are implemented and compiled, but the iron sights have not yet been visually aligned to the center of the camera. Tune transforms and zoom after user testing.
 4. The reload animation moves the magazine bone and slide. It does not spawn a separate magazine object, and the ammo count changes on the server immediately rather than being timed to animation keyframes.
 5. The shoot animation is synced from server; weapon firing is semi-auto and does not have sustained automatic fire.
