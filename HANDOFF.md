@@ -42,7 +42,7 @@ The user opens the creative inventory and scrolls down to the Glock entry. Minec
 
 If the latest JAR still crashes, request the actual newest file from `crash-reports/` and/or the relevant part of `logs/latest.log`. Do not guess another cause based only on the timing.
 
-## Current planned code/resource changes for v0.2.0
+## Implemented code/resource changes in v0.2.0
 
 - `Glock17Renderer.java`: GeckoLib rendering restricted to first-/third-person hand contexts; static generated-item preview for all other contexts.
 - `ModItems.java`: internal `GLOCK_17_DISPLAY` plain Item.
@@ -55,6 +55,19 @@ If the latest JAR still crashes, request the actual newest file from `crash-repo
 - `tools/validate_assets.py`: checks JSON/PNG chunk CRCs, GeoModel bone parent references and cycles, positive cube dimensions, UV origin bounds, animation bone references, texture references and presence of the GUI-safe renderer code.
 - `build.gradle`: project version 0.2.0.
 - `README.md`: updated project state.
+
+## Latest successful v0.2.0 build
+
+- Source commit used by the build: `5971da2cccc0b754a7e823789630eed2c94ffb45`.
+- GitHub Actions run: https://github.com/makar-kondrayenkosalym-a11y/gunun/actions/runs/48802782745
+- All CI stages succeeded: resource validation, Gradle build, and artifact upload.
+- Artifact ID: `16532615444`.
+- Artifact name: `gunun-forge-1.20.1`.
+- JAR inside the artifact: `gunun-0.2.0.jar`.
+- JAR size: `37,750` bytes.
+- JAR SHA-256: `a9a5a04580521b6fbcbfb7490ff9ebff34bb8f737fba81a210e1816f20761004`.
+- The downloaded ZIP passes its integrity test. All 9 JSON resources parse; all 4 PNG resources pass chunk CRC validation; the jar contains `icon.png`, `Glock17Renderer.class`, and `ModCreativeTabs.class`.
+- This confirms CI compilation and packaged resource integrity. It does **not** confirm that Minecraft has been launched successfully on the user's PC.
 
 ## Current model details
 
@@ -118,7 +131,7 @@ This is a custom Minecraft-style low-poly model assembled from GeoModel cuboids.
 
 ## Known limitations
 
-1. No Minecraft client launch or in-game visual verification has been performed by the assistant. CI compile success is not a substitute for runtime testing.
+1. No Minecraft client launch or in-game visual verification has been performed by the assistant. CI compile success is not a substitute for runtime testing. The user must test the v0.2.0 JAR in a clean Forge 1.20.1 profile.
 2. The exact creative-inventory crash remains unconfirmed without a crash-report. The latest renderer change is a defensive fix designed to remove GeckoLib rendering from the GUI path.
 3. The model is a custom low-poly cuboid mesh, not a photorealistic asset. Refine transforms, proportions and details after the user sends an in-game screenshot.
 4. Iron sights have not yet been visually aligned to the center of the camera.
@@ -152,6 +165,6 @@ This is a custom Minecraft-style low-poly model assembled from GeoModel cuboids.
 
 ## Continuation instructions for another GPT
 
-Continue from the latest `main` branch. Read this file and inspect the current sources before editing. Check the newest GitHub Actions run and the artifact that corresponds to its commit. The resource validator and Gradle build must both pass. Do not claim that the mod is game-tested until the client has been launched.
+Continue from the latest `main` branch. Read this file and inspect the current sources before editing. v0.2.0 was built from source commit `5971da2cccc0b754a7e823789630eed2c94ffb45` (Actions run `48802782745`, artifact `16532615444`). Check any newer GitHub Actions run and the artifact that corresponds to its commit. The resource validator and Gradle build must both pass. Do not claim that the mod is game-tested until the client has been launched.
 
 Do not copy TaCZ models, animations, sounds or textures. Use TaCZ as gameplay inspiration only; keep Gunun's assets and implementation original. Verify licenses before importing any third-party model or texture. If changing a file through the GitHub API, fetch its latest SHA first. Do not overwrite or delete user changes blindly.
