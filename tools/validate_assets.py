@@ -233,7 +233,7 @@ def main() -> int:
         errors += 1
     else:
         source = installer_path.read_text(encoding="utf-8")
-        for token in ("Gunun_Glock_17_TaCZ_0.1.0.zip", 'resolve("tacz")', "Gunun_Glock_17.zip"):
+        for token in ("Gunun_Glock_17_TaCZ_0.1.1.zip", 'resolve("tacz")', "Gunun_Glock_17.zip"):
             if token not in source:
                 fail(f"TaCZ installer is missing expected token: {token}")
                 errors += 1
