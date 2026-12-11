@@ -29,7 +29,7 @@ The Gunun pack contains original animation tracks and gun data. It references Ta
 
 - Minecraft Java 1.20.1.
 - Minecraft Forge 47.2.x (the project CI uses 47.2.20).
-- **TaCZ Forge 1.20.1, version 1.2.0 or newer.** The current recommended file is `tacz-forge-1.20.1-1.2.0-hotfix2.jar`.
+- **TaCZ Forge 1.20.1, version 1.2.0-hotfix or newer.** The current recommended file is `tacz-forge-1.20.1-1.2.0-hotfix2.jar`.
 - Java 17.
 
 Gunun v0.4.0 requires TaCZ. The NeoForge 1.21.1 build is not compatible.
