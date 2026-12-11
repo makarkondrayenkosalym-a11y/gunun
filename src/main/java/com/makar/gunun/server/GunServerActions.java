@@ -64,7 +64,6 @@ public final class GunServerActions {
             Glock17Item.setLoadedAmmo(weapon, loaded - 1);
         }
 
-        Glock17Item.trigger(weapon, player, "shoot");
         level.playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_SHOOT,
                 SoundSource.PLAYERS, 0.65F, 1.35F);
 
@@ -127,7 +126,6 @@ public final class GunServerActions {
             Glock17Item.setLoadedAmmo(weapon, loaded + moved);
         }
 
-        Glock17Item.trigger(weapon, player, "reload");
         ServerLevel level = (ServerLevel) player.level();
         level.playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END,
                 SoundSource.PLAYERS, 0.55F, 1.2F);
