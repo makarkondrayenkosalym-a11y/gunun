@@ -5,6 +5,5 @@
   "key.categories.gunun": "Gunun",
   "message.gunun.no_ammo": "В инвентаре нет патронов 9×19 мм",
   "message.gunun.magazine_full": "Магазин уже полный",
-  "itemGroup.gunun.weapons": "Оружие Gunun",
-  "item.gunun.glock_17_display": "Glock 17 — значок отображения"
+  "itemGroup.gunun.weapons": "Оружие Gunun"
 }
