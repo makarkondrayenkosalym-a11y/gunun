@@ -218,7 +218,7 @@ def main() -> int:
     renderer = Path("src/main/java/com/makar/gunun/client/renderer/Glock17Renderer.java")
     if renderer.exists():
         source = renderer.read_text(encoding="utf-8")
-        for required in ("ItemDisplayContext.GUI", "ModItems.GLOCK_17_DISPLAY", "super.renderByItem"):
+        for required in ("FIRST_PERSON_RIGHT_HAND", "THIRD_PERSON_LEFT_HAND", "ModItems.GLOCK_17_DISPLAY", "super.renderByItem"):
             if required not in source:
                 fail(f"{renderer}: missing GUI-safe rendering branch token {required}")
                 errors += 1
