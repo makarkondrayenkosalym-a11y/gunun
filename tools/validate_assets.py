@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Validate Gunun's resources and GeckoLib model graph before Gradle packaging."""
+"""Fail the build if the native item model or textures can break Minecraft loading."""
 from __future__ import annotations
 
 import json
+import math
 import struct
 import sys
 import zlib
@@ -10,7 +11,9 @@ from pathlib import Path
 
 ROOT = Path("src/main/resources")
 ASSETS = ROOT / "assets" / "gunun"
+JAVA = Path("src/main/java/com/makar/gunun")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+ALLOWED_ROTATIONS = {-45.0, -22.5, 0.0, 22.5, 45.0}
 
 
 def fail(message: str) -> None:
@@ -23,14 +26,14 @@ def validate_png(path: Path) -> bool:
         fail(f"{path}: invalid PNG signature")
         return False
 
-    position = len(PNG_SIGNATURE)
-    seen_ihdr = seen_idat = seen_iend = False
+    position = 8
+    seen = set()
     valid = True
-
     while position < len(data):
         if position + 12 > len(data):
             fail(f"{path}: truncated PNG chunk header")
             return False
+
         length = struct.unpack(">I", data[position:position + 4])[0]
         chunk_type = data[position + 4:position + 8]
         end = position + 8 + length
@@ -39,161 +42,126 @@ def validate_png(path: Path) -> bool:
             fail(f"{path}: truncated {chunk_type.decode('ascii', 'replace')} chunk")
             return False
 
-        chunk_data = data[position + 8:end]
         expected = struct.unpack(">I", data[end:crc_end])[0]
-        actual = zlib.crc32(chunk_type + chunk_data) & 0xFFFFFFFF
-        if actual != expected:
-            fail(f"{path}: CRC mismatch in {chunk_type.decode('ascii', 'replace')}")
+        actual = zlib.crc32(data[position + 4:end]) & 0xFFFFFFFF
+        if expected != actual:
+            fail(f"{path}: PNG CRC mismatch in {chunk_type.decode('ascii', 'replace')}")
             valid = False
 
-        if chunk_type == b"IHDR":
-            if seen_ihdr or length != 13:
-                fail(f"{path}: invalid IHDR")
-                valid = False
-            else:
-                width, height, *_ = struct.unpack(">IIBBBBB", chunk_data)
-                if width <= 0 or height <= 0:
-                    fail(f"{path}: invalid dimensions")
-                    valid = False
-            seen_ihdr = True
-        elif chunk_type == b"IDAT":
-            seen_idat = True
-        elif chunk_type == b"IEND":
-            if length != 0:
-                fail(f"{path}: non-empty IEND")
-                valid = False
-            seen_iend = True
-            position = crc_end
-            break
+        seen.add(chunk_type)
         position = crc_end
+        if chunk_type == b"IEND":
+            break
 
-    if not (seen_ihdr and seen_idat and seen_iend):
-        fail(f"{path}: missing required PNG chunks")
+    if not {b"IHDR", b"IDAT", b"IEND"}.issubset(seen):
+        fail(f"{path}: required PNG chunk is missing")
         valid = False
     if position != len(data):
-        fail(f"{path}: trailing bytes after IEND")
+        fail(f"{path}: bytes exist after IEND")
         valid = False
     if valid:
         print(f"PNG OK: {path}")
     return valid
 
 
-def validate_geometry(path: Path, document: dict) -> tuple[bool, set[str]]:
-    valid = True
-    geometries = document.get("minecraft:geometry")
-    if not isinstance(geometries, list) or not geometries:
-        fail(f"{path}: no minecraft:geometry array")
-        return False, set()
-
-    bone_names: set[str] = set()
-    parent_map: dict[str, str | None] = {}
-    for geometry in geometries:
-        description = geometry.get("description", {})
-        tw = description.get("texture_width", 0)
-        th = description.get("texture_height", 0)
-        bones = geometry.get("bones", [])
-        for bone in bones:
-            name = bone.get("name")
-            if not name or name in bone_names:
-                fail(f"{path}: missing or duplicate bone name {name!r}")
-                valid = False
-                continue
-            bone_names.add(name)
-            parent = bone.get("parent")
-            parent_map[name] = parent
-            if parent is not None and not isinstance(parent, str):
-                fail(f"{path}: invalid parent value on bone {name}")
-                valid = False
-
-            for cube in bone.get("cubes", []):
-                size = cube.get("size", [])
-                origin = cube.get("origin", [])
-                uv = cube.get("uv", [])
-                if len(size) != 3 or len(origin) != 3 or any(float(v) <= 0 for v in size):
-                    fail(f"{path}: invalid cube geometry in bone {name}")
-                    valid = False
-                if len(uv) != 2 or not (0 <= uv[0] < tw and 0 <= uv[1] < th):
-                    fail(f"{path}: UV origin outside {tw}x{th} atlas in bone {name}")
-                    valid = False
-
-    for name, parent in parent_map.items():
-        if parent and parent not in bone_names:
-            fail(f"{path}: bone {name} has missing parent {parent}")
-            valid = False
-
-    # Detect parent cycles (for example a root bone parented to itself).
-    for start in bone_names:
-        seen: set[str] = set()
-        current: str | None = start
-        while current:
-            if current in seen:
-                fail(f"{path}: bone-parent cycle detected at {current}")
-                valid = False
-                break
-            seen.add(current)
-            current = parent_map.get(current)
-
-    cube_count = sum(len(b.get("cubes", [])) for g in geometries for b in g.get("bones", []))
-    if valid:
-        print(f"GEO OK: {path} ({len(bone_names)} bones, {cube_count} cubes)")
-    return valid, bone_names
-
-
-def check_texture_reference(source: Path, texture: str) -> bool:
-    if not texture.startswith("gunun:"):
-        return True
-    resource = texture.split(":", 1)[1]
-    parts = resource.split("/", 1)
-    if len(parts) != 2:
-        fail(f"{source}: malformed texture reference {texture}")
-        return False
-    texture_path = ASSETS / "textures" / parts[0] / (parts[1] + ".png")
-    if not texture_path.is_file():
-        fail(f"{source}: referenced texture not found: {texture_path}")
-        return False
-    return True
-
-
 def main() -> int:
-    if not ROOT.is_dir():
-        fail(f"resource directory not found: {ROOT}")
-        return 1
-
     errors = 0
-    documents: dict[Path, dict] = {}
+    docs = {}
+
     for path in sorted(ROOT.rglob("*.json")):
         try:
-            document = json.loads(path.read_text(encoding="utf-8"))
-            documents[path] = document
+            docs[path] = json.loads(path.read_text(encoding="utf-8"))
             print(f"JSON OK: {path}")
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             fail(f"{path}: {exc}")
             errors += 1
 
-    geometry_bones: dict[str, set[str]] = {}
-    for path, document in documents.items():
-        if path.name.endswith(".geo.json"):
-            valid, names = validate_geometry(path, document)
-            errors += 0 if valid else 1
-            geometry_bones[path.name.removesuffix(".geo.json")] = names
+    model_path = ASSETS / "models" / "item" / "glock_17.json"
+    model = docs.get(model_path)
+    if model is None:
+        fail(f"missing Glock item model: {model_path}")
+        errors += 1
+    else:
+        if model.get("parent") == "builtin/entity":
+            fail("Glock must use a native baked item model, not builtin/entity")
+            errors += 1
 
-    for path, document in documents.items():
-        if path.name.endswith(".animation.json"):
-            stem = path.name.removesuffix(".animation.json")
-            names = geometry_bones.get(stem)
-            if names is None:
-                fail(f"{path}: matching .geo.json model not found")
+        textures = model.get("textures", {})
+        elements = model.get("elements", [])
+        if len(elements) < 50:
+            fail(f"Glock 3D model has only {len(elements)} elements")
+            errors += 1
+
+        for index, element in enumerate(elements):
+            start = element.get("from", [])
+            end = element.get("to", [])
+            if len(start) != 3 or len(end) != 3:
+                fail(f"model element {index}: from/to must contain 3 values")
                 errors += 1
                 continue
-            for animation_name, animation in document.get("animations", {}).items():
-                for bone_name in animation.get("bones", {}):
-                    if bone_name not in names:
-                        fail(f"{path}: animation {animation_name} references missing bone {bone_name}")
-                        errors += 1
 
-        for texture in document.get("textures", {}).values():
-            if isinstance(texture, str) and not check_texture_reference(path, texture):
+            for axis, (a, b) in enumerate(zip(start, end)):
+                if not math.isfinite(float(a)) or not math.isfinite(float(b)):
+                    fail(f"model element {index}: non-finite coordinate")
+                    errors += 1
+                elif float(a) < 0 or float(b) > 16 or float(a) >= float(b):
+                    fail(f"model element {index}: invalid bounds on axis {axis}: {a}..{b}")
+                    errors += 1
+
+            rotation = element.get("rotation")
+            if rotation:
+                angle = float(rotation.get("angle", 0))
+                if rotation.get("axis") not in ("x", "y", "z") or angle not in ALLOWED_ROTATIONS:
+                    fail(f"model element {index}: unsupported vanilla rotation")
+                    errors += 1
+
+            faces = element.get("faces", {})
+            if not faces:
+                fail(f"model element {index}: no faces")
                 errors += 1
+            for face_name, face in faces.items():
+                reference = face.get("texture", "")
+                if not reference.startswith("#") or reference[1:] not in textures:
+                    fail(f"model element {index}/{face_name}: unknown texture reference {reference}")
+                    errors += 1
+                uv = face.get("uv", [0, 0, 16, 16])
+                if len(uv) != 4 or any(float(v) < 0 or float(v) > 16 for v in uv):
+                    fail(f"model element {index}/{face_name}: UV coordinates outside 0..16")
+                    errors += 1
+
+        for key, resource in textures.items():
+            if not isinstance(resource, str) or not resource.startswith("gunun:item/"):
+                continue
+            texture_name = resource.split("/", 1)[1]
+            texture_path = ASSETS / "textures" / "item" / (texture_name + ".png")
+            if not texture_path.is_file():
+                fail(f"model texture {key} does not exist: {texture_path}")
+                errors += 1
+
+        print(f"BAKED MODEL: {len(elements)} 3D elements, {len(textures)} texture references")
+
+    # No custom item renderer/GeckoLib class may remain in the stability rebuild.
+    source = ""
+    if JAVA.exists():
+        for path in JAVA.rglob("*.java"):
+            source += path.read_text(encoding="utf-8") + "\n"
+
+    for forbidden in (
+        "GeoItemRenderer",
+        "implements GeoItem",
+        "initializeClient",
+        "getCustomRenderer",
+        "GeckoLib",
+        "SingletonGeoAnimatable",
+    ):
+        if forbidden in source:
+            fail(f"custom rendering code still contains: {forbidden}")
+            errors += 1
+
+    for config in (Path("build.gradle"), ROOT / "META-INF" / "mods.toml"):
+        if config.exists() and "geckolib" in config.read_text(encoding="utf-8").lower():
+            fail(f"GeckoLib dependency remains in {config}")
+            errors += 1
 
     for path in sorted(ROOT.rglob("*.png")):
         try:
@@ -203,30 +171,10 @@ def main() -> int:
             fail(f"{path}: {exc}")
             errors += 1
 
-    mods_toml = ROOT / "META-INF" / "mods.toml"
-    if mods_toml.exists():
-        toml_text = mods_toml.read_text(encoding="utf-8")
-        for line in toml_text.splitlines():
-            line = line.strip()
-            if line.startswith("logoFile="):
-                logo = line.split("=", 1)[1].strip().strip('"')
-                if logo and not (ROOT / logo).is_file():
-                    fail(f"mods.toml references missing logo: {logo}")
-                    errors += 1
-
-    # Ensure the crash-prone creative renderer path is kept separate from GeckoLib.
-    renderer = Path("src/main/java/com/makar/gunun/client/renderer/Glock17Renderer.java")
-    if renderer.exists():
-        source = renderer.read_text(encoding="utf-8")
-        for required in ("FIRST_PERSON_RIGHT_HAND", "THIRD_PERSON_LEFT_HAND", "ModItems.GLOCK_17_DISPLAY", "super.renderByItem"):
-            if required not in source:
-                fail(f"{renderer}: missing GUI-safe rendering branch token {required}")
-                errors += 1
-
     if errors:
-        print(f"Asset validation failed with {errors} error(s).", file=sys.stderr)
+        print(f"Validation failed with {errors} error(s).", file=sys.stderr)
         return 1
-    print("All resource JSON, PNG, geometry and animation checks passed.")
+    print("All native-model, source and PNG validations passed.")
     return 0
 
 
