@@ -22,7 +22,7 @@ import java.util.HexFormat;
  * from TaCZ. The pack references TaCZ's own runtime effects and sound registry.
  */
 public final class TaczPackInstaller {
-    private static final String RESOURCE = "/gunun/Gunun_Glock_17_TaCZ_0.1.0.zip";
+    private static final String RESOURCE = "/gunun/Gunun_Glock_17_TaCZ_0.1.1.zip";
     private static final String PACK_FILE = "Gunun_Glock_17.zip";
 
     private TaczPackInstaller() {
