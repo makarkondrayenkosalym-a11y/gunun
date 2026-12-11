@@ -10,9 +10,9 @@ A custom animated 3D firearm mod for **Minecraft Java 1.20.1 / Forge**.
 - R: reload from 9×19 mm rounds in the inventory.
 - 17-round internal magazine stored on the weapon.
 - Server-authoritative hitscan damage and ammunition handling.
-- Separate **Gunun Weapons** creative tab, ordered before the vanilla Combat tab.
-- The Glock and 9×19 mm ammunition are no longer injected into the vanilla Combat tab.
-- GeckoLib 4 model and animation support.
+- Separate **Оружие Gunun** creative tab before vanilla Combat.
+- Creative inventory, item frames, dropped items and other non-hand contexts use a normal baked preview item. GeckoLib is used only while the Glock is held in first/third person.
+- Glock mesh uses 11 separate bones and more than 160 cuboids for the slide, frame, angled grip and magazine, barrel, sights, trigger, and controls.
 
 ## Requirements
 
@@ -23,9 +23,9 @@ A custom animated 3D firearm mod for **Minecraft Java 1.20.1 / Forge**.
 
 ## Build
 
-Run `gradle build` with Gradle 8.8 and Java 17. The output will be in `build/libs/`.
+Run `gradle build` with Gradle 8.8 and Java 17. GitHub Actions runs `tools/validate_assets.py` before Gradle.
 
-GitHub Actions runs `tools/validate_assets.py` before Gradle. It checks every resource JSON and validates PNG chunk CRCs, including IDAT data, so malformed textures fail CI before a jar can be published.
+The validator checks JSON/PNG integrity, GeoModel bone hierarchy (including cycles), cube sizes, UV ranges, animation bone references, baked item texture references, and the GUI-safe rendering branch.
 
 ## Controls
 
