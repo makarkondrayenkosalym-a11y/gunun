@@ -5,6 +5,7 @@ import com.makar.gunun.network.GunActionPacket;
 import com.makar.gunun.network.ModNetwork;
 import com.makar.gunun.registry.ModItems;
 import net.minecraft.client.Minecraft;
+import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -29,6 +30,15 @@ public final class ClientInputHandler {
         if (ClientKeyMappings.RELOAD.consumeClick()
                 && minecraft.player.getMainHandItem().is(ModItems.GLOCK_17.get())) {
             ModNetwork.sendToServer(GunActionPacket.Action.RELOAD);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onComputeFov(ComputeFovModifierEvent event) {
+        if (event.getPlayer().isUsingItem()
+                && event.getPlayer().getUseItem().is(ModItems.GLOCK_17.get())) {
+            // A modest ADS zoom. The value multiplies the current FOV modifier.
+            event.setNewFovModifier(event.getNewFovModifier() * 0.72F);
         }
     }
 
