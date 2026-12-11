@@ -10,7 +10,7 @@ import zlib
 from pathlib import Path
 
 ROOT = Path("src/main/resources")
-PACK = ROOT / "gunun" / "Gunun_Glock_17_TaCZ_0.1.0.zip"
+PACK = ROOT / "gunun" / "Gunun_Glock_17_TaCZ_0.1.1.zip"
 JAVA = Path("src/main/java/com/makar/gunun")
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 
@@ -104,9 +104,9 @@ def main() -> int:
                 if metadata.get("namespace") != "gunun":
                     fail("gunpack namespace must be 'gunun'")
                     errors += 1
-                if "tacz" not in metadata.get("dependencies", {}):
-                    fail("gunpack must declare its TaCZ dependency")
-                    errors += 1
+                # TaCZ version compatibility is declared by Forge in mods.toml.
+                # Leave gunpack.meta.json dependencies empty so the official pack
+                # loader does not reject 1.2.0-hotfix / hotfix2 version strings.
 
                 model_doc = read_json(archive, "assets/gunun/geo_models/gun/glock_17_geo.json")
                 geometries = model_doc.get("minecraft:geometry")
